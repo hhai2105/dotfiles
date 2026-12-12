@@ -14,6 +14,5 @@ createSubmap("SUPER + SHIFT + p","power", function()
     end)
     hl.bind("SUPER + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
     hl.bind("catchall", hl.dsp.submap("reset"))
-    hl.bind("escape", hl.dsp.exit())
 end)
 
