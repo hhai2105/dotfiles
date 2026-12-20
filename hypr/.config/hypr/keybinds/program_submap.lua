@@ -11,24 +11,18 @@ music = "~/.scripts/rofi/rofi-music/music.sh"
 killscript = "~/.scripts/rofi/killscript.sh"
 
 
-createSubmap("SUPER + o", "search", function()
-    -- Set repeating binds for resizing the active window.
-    commandWithReset("o", "~/.scripts/rofi/rofi-search/search search", {"SUPER"})
-    commandWithReset("m", "~/.scripts/rofi/rofi-search/search quickmark", {"SUPER"})
-    hl.bind("catchall", hl.dsp.submap("reset"))
+createSubmap("SUPER + o", "search", function(bind)
+    bind("o", "~/.scripts/rofi/rofi-search/search search", {"SUPER"})
+    bind("m", "~/.scripts/rofi/rofi-search/search quickmark", {"SUPER"})
 end)
 
-hl.bind("SUPER + p", hl.dsp.submap("general"))
-hl.define_submap("general", function()
-    commandWithReset("l", hyperhdr, {"SUPER"})
+createSubmap("SUPER + p", "general", function(bind)
+    bind("l", hyperhdr, {"SUPER"})
     -- rofi scripst
-    commandWithReset("p", screen, {"SUPER"})
-    commandWithReset("a", soundcard, {"SUPER"})
-    commandWithReset("y", youtube, {"SUPER"})
-    commandWithReset("b", bluetooth, {"SUPER"})
-    commandWithReset("m", music, {"SUPER"})
-    commandWithReset("k", killscript, {"SUPER"})
-
-
-    hl.bind("catchall", hl.dsp.submap("reset"))
+    bind("p", screen, {"SUPER"})
+    bind("a", soundcard, {"SUPER"})
+    bind("y", youtube, {"SUPER"})
+    bind("b", bluetooth, {"SUPER"})
+    bind("m", music, {"SUPER"})
+    bind("k", killscript, {"SUPER"})
 end)
