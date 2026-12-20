@@ -1,159 +1,96 @@
 ---
 name: hyprland-bindings
 description: This skill should be used when the user asks to "add a keybinding", "bind a key", "hyprland shortcut", "hyprland hotkey", "add a submap", "create a submap", "remove a binding", "change a keybinding", or mentions hyprland keybinds, binds, bindm, or binde. Provides guidance for adding and managing Hyprland configuration bindings.
-version: 0.1.0
+version: 0.2.0
 ---
 
 # Hyprland Keybinds
 
-This skill covers adding and managing keybindings in the user's Hyprland configuration. The config is split across several sourced files — bindings go into `keybinds/`, not into the main `hyprland.conf`.
+This skill covers adding and managing keybindings in the user's Hyprland configuration. The config is written in **Lua** (Hyprland's Lua config API, `hl.*`), not the old `hyprland.conf` syntax. Bindings live in `keybinds/*.lua`.
 
 ## File Structure
 
 ```
-hypr/.config/hypr/
-├── hyprland.conf              # Main config (sources keybind.conf)
-├── keybind.conf               # Sources the keybinds/ files
+hypr/.config/hypr/                 (stowed from ~/dotfiles/hypr/.config/hypr)
+├── hyprland.lua                   # Main config; ends with require("./keybinds/*")
 └── keybinds/
-    ├── window.conf            # Window movement, focus, workspace bindings
-    └── programs.conf          # App launches, rofi submaps, media keys
+    ├── helper.lua                 # createSubmap() helper — require it in submap files
+    ├── window.lua                 # Window close/float/fullscreen, focus, workspaces, mouse
+    ├── program.lua                # App launches (SUPER/CONTROL ALT), rofi menu
+    ├── program_submap.lua         # "search" (SUPER+o) and "general" (SUPER+p) submaps
+    ├── system.lua                 # "power" submap (SUPER+SHIFT+p), Sunshine force-end
+    ├── multimedia.lua             # XF86 media/brightness keys, screenshot
+    ├── monitor.lua                # Per-machine monitor focus binds (gitignored)
+    └── monitor.lua.example        # Template for monitor.lua
 ```
+
+Every file in `keybinds/` is loaded automatically by the glob require — a new file needs no extra wiring.
 
 ## Binding Syntax
 
-```
-bind = MODIFIKEY, KEY, ACTION, ARGS
+```lua
+hl.bind("KEYCOMBO", action, opts)
 
-# Examples:
-bind = SUPER, return, exec, ghostty
-bind = SUPER SHIFT, w, movetoworkspace, 1
-bindm = SUPER, mouse:272, movewindow
-binde =, XF86AudioRaiseVolume, exec, pavolume.sh --up
-```
+hl.bind("SUPER + return", hl.dsp.exec_cmd("ghostty"))
+hl.bind("SUPER + SHIFT + q", hl.dsp.window.close())
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("pavolume.sh --up"), { locked = true, repeating = true })
 
-### Modifier Patterns
-
-| Pattern | Used For | Example |
-|---|---|---|
-| `SUPER,` | Core system actions | `SUPER, return` — terminal |
-| `SUPER SHIFT,` | Disruptive/secondary actions | `SUPER SHIFT, w` — move to workspace |
-| `CONTROL ALT,` | Application launches | `CONTROL ALT, w` — browser |
-| `,` | Inside submaps (no mainMod) | `bind = , q, exec, sleep 1 && hyprctl dispatch dpms off` |
-
-### Actions
-
-| Action | Use |
-|---|---|
-| `exec` | Run a command/script |
-| `submap` | Enter a submap (nested bindings) |
-| `reset` | Reset a submap |
-| `workspace` | Switch workspace |
-| `movetoworkspace` | Move window to workspace |
-| `movefocus` | Move focus (direction) |
-| `togglefloating`, `fullscreenstate`, `killactive` | Window management |
-
-## Submap Pattern
-
-Submaps group related keys under a prefix. The user follows this exact pattern:
-
-```conf
-# Declare submap entry point
-bind = SUPER, p, submap, superpsubmap
-
-submap = superpsubmap
-bind = , a, exec, ~/.scripts/rofi/soundcard-choose
-bind = , a, submap, reset
-bind = , q, exec, sleep 1 && hyprctl dispatch dpms off
-bind = , q, submap, reset
-bind = , o, exec, sleep 1 && hyprctl dispatch dpms on
-bind = , o, submap, reset
-bind = ,escape, submap, reset
-submap = reset
+-- A function runs several actions; call hl.dispatch() on each dispatcher
+hl.bind("SUPER + SHIFT + r", function()
+    hl.dispatch(hl.dsp.exec_cmd("set-random-wallpaper.sh"))
+    hl.dispatch(hl.dsp.exec_cmd("killall waybar && waybar"))
+end)
 ```
 
-Key rules:
-- Each submap binding **must** have a matching `bind = , key, submap, reset` right after
-- Use `,escape, submap, reset` for a catch-all escape (resets submap on any unrecognized key)
-- Inside a submap, the modifier is omitted — `bind = , key, exec, ...`
-- The `submap = reset` at the end resets to the main binding table
+- Key combo is a single string: modifiers joined with ` + ` (`"CONTROL + ALT + w"`).
+- `opts`: `locked` (works on lock screen), `repeating` (old `binde`), `mouse` (old `bindm`).
+- Common dispatchers: `hl.dsp.exec_cmd(cmd)`, `hl.dsp.window.close/float/fullscreen/move/drag/resize`, `hl.dsp.focus({direction|workspace|monitor})`, `hl.dsp.workspace.toggle_special/move`, `hl.dsp.layout("cyclenext")`, `hl.dsp.dpms({action})`, `hl.dsp.submap(name)`.
+- Delays: `hl.timer(fn, { timeout = 500, type = "oneshot" })`.
 
-## Choosing a Key — Conflict Avoidance
+## Submap Pattern — always use `createSubmap`
 
-1. Check `keybinds/programs.conf` and `keybinds/window.conf` for existing bindings using the same key or modifier combo
-2. For `SUPER` bindings: avoid keys already used by workspace switching (1-9), focus movement (hjkl), or rofi submaps (p, o)
-3. For submap keys: pick single keys that fit the submap's theme (the user's superpsubmap uses `a`, `p`, `q`, `o` — all single letters)
-4. For `CONTROL ALT` app bindings: avoid w, e, d, m, g, p, s (already taken)
+Never write `hl.define_submap` + manual reset binds. Use the helper from `keybinds/helper.lua`:
 
-### Existing Key Mappings
+```lua
+require("keybinds/helper")
 
-**SUPER bindings** (window.conf):
-- 1-9: workspace
-- h/j/k/l: movefocus
-- w/e: focusmonitor
-- t: togglefloating
-- f: fullscreen
-- R (shift): reload
+createSubmap("SUPER + p", "general", function(bind)
+    bind("a", "~/.scripts/rofi/soundcard-choose", {"SUPER"})   -- string = shell command
+    bind("q", hl.dsp.dpms({ action = "disable" }))              -- dispatcher
+    bind("o", function() ... end)                               -- function
+end)
+```
 
-**SUPER SHIFT bindings**:
-- 1-9: movetoworkspace
-- w/e: movecurrentworkspacetomonitor
-- q: killactive
-- R: reload
+`createSubmap(entryKey, name, func)` binds `entryKey` to enter the submap, then calls `func(bind)`. The `bind(key, action, prefixes, opts)` it passes:
+- **always resets to the default submap first**, then runs the action — no manual reset needed;
+- `prefixes` (optional) also binds `PREFIX + key` for each, e.g. `{"SUPER"}` so the key works whether or not SUPER is still held;
+- a `catchall` reset is added automatically, so any unbound key leaves the submap.
 
-**CONTROL ALT bindings** (programs.conf):
-- w: browser, e: editor, d: obsidian, m: discord, g: steam, p: Bitwarden, s: stremio
+Inside a submap, don't call `hl.bind` directly — it would skip the reset and leave the user stuck.
 
-**SUPER+P submap** (superpsubmap):
-- a: soundcard-choose, p: switch-monitor, q: dpms off, o: dpms on, escape: reset
+## Existing Key Mappings
 
-**SUPER+O submap** (searchsubmap):
-- o: rofi search, m: quickmark, escape: reset
+**SUPER** (window.lua / program.lua): `0-9` workspace, `h`/`l` focus left/right, `j`/`k` layout cycle next/prev, `t` float, `f` fullscreen, `S` special workspace, `return` terminal, `mouse_up/down` workspace scroll, `mouse:272/273` drag/resize, `o` search submap, `p` general submap; `w`/`e` focus monitor (monitor.lua).
 
-**Other**:
-- Print: screenshot
+**SUPER + SHIFT**: `0-9` move to workspace, `q` close, `r` random wallpaper + restart waybar, `S` move to special, `p` power submap, `Escape` force-end Sunshine session; `w`/`e` move workspace to monitor.
+
+**CONTROL + ALT** (program.lua): `w` browser, `d` obsidian, `m` discord, `g` steam, `p` Bitwarden, `s` stremio.
+
+**ALT**: `space` rofi drun; `ALT + SHIFT + s` screenshot.
+
+**Submaps**:
+- `search` (SUPER+o): `o` rofi search, `m` quickmark
+- `general` (SUPER+p): `l` hyperhdr, `p` switch-monitor, `a` soundcard, `y` youtube, `b` bluetooth, `m` music, `k` killscript
+- `power` (SUPER+SHIFT+p): `q` dpms off, `o` dpms on, `SUPER+M` exit Hyprland
+
+The mappings above may drift — grep `keybinds/` for the key before picking one.
 
 ## Adding a Binding — Procedure
 
-1. Read the existing file (`keybinds/programs.conf` for app launches, `keybinds/window.conf` for window/workspace movement)
-2. Check for key conflicts in that file
-3. Pick an unused key in the same modifier group
-4. Write the binding, following the file's formatting (spaces, indentation, comments)
-5. If adding to a submap: include the `bind = , key, submap, reset` line immediately after
-
-### Example: Adding a Simple Binding
-
-In `programs.conf`:
-```conf
-bind = SUPER, l, exec, ~/.scripts/rofi/toggle-llm
-bind = , l, submap, reset
-```
-
-### Example: Adding to a Submap
-
-```conf
-submap = superpsubmap
-bind = , a, exec, ~/.scripts/rofi/soundcard-choose
-bind = , a, submap, reset
-bind = , l, exec, ~/.scripts/rofi/toggle-llm
-bind = , l, submap, reset
-submap = reset
-```
-
-## File Placement Rules
-
-- App launches, rofi bindings, system toggles → `programs.conf`
-- Window focus, workspace navigation, monitor movement → `window.conf`
-- Media keys (XF86 keys) → `hyprland.conf` (already at the bottom of binds section)
-- Screen lock → `programs.conf` (or wherever the user puts display-related bindings)
-
-## Common Pitfalls
-
-- Don't forget the `submap, reset` line — without it, the user gets stuck in the submap
-- The `submap = reset` at the end of a submap block is required to reset the binding table
-- Use `sleep 1 &&` for commands that might conflict with Hyprland (like dpms toggle)
-- Submap bindings inside `submap = name` blocks must not include a modifier before the key
-- Don't mix `bind = SUPER,` bindings inside a `submap =` block — use `, key, ...` instead
-
-## Additional Resources
-
-For the full list of binding keywords and actions, consult the Hyprland wiki: `https://wiki.hyprland.org/Configuring/Binds/`
+1. Pick the file by purpose (see File Structure); app launches → `program.lua`, window/workspace → `window.lua`, rofi/menu actions → a submap in `program_submap.lua`, power/session → `system.lua`.
+2. Grep `keybinds/` for conflicts on the same combo (also within the target submap).
+3. Match the file's style (program.lua uses `superMod .. " + " ..` locals; others use literal strings).
+4. For submap entries use the `bind` passed into `createSubmap`, with `{"SUPER"}` prefix like the neighbouring entries.
+5. Check syntax with `luac -p keybinds/*.lua`; then `hyprctl reload` and `hyprctl configerrors` (if the Hyprland socket is reachable).
+6. Commit to `main` in `~/dotfiles` and push to the remote (stage only the files you changed).
