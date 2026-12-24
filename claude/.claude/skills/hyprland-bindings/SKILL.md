@@ -77,7 +77,7 @@ Inside a submap, don't call `hl.bind` directly — it would skip the reset and l
 
 **CONTROL + ALT** (program.lua): `w` browser, `d` obsidian, `m` discord, `g` steam, `p` Bitwarden, `s` stremio.
 
-**ALT**: `space` rofi drun; `ALT + SHIFT + s` screenshot.
+**ALT**: `space` rofi drun; `ALT + SHIFT + 4` region screenshot (macOS-style).
 
 **Submaps**:
 - `search` (SUPER+o): `o` rofi search, `m` quickmark

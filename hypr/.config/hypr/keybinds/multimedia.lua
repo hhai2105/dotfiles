@@ -17,5 +17,6 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
-hl.bind("ALT + SHIFT + s", hl.dsp.exec_cmd("IMG=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%m-%s).png && grim -g \"$(slurp)\" $IMG && wl-copy < $IMG"))
+-- Region screenshot, like Cmd + Shift + 4 on macOS (Alt sits where Cmd does)
+hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd("IMG=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && grim -g \"$(slurp)\" $IMG && wl-copy < $IMG"))
 
