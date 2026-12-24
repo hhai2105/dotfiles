@@ -17,6 +17,11 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
--- Region screenshot, like Cmd + Shift + 4 on macOS (Alt sits where Cmd does)
-hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd("IMG=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && grim -g \"$(slurp)\" $IMG && wl-copy < $IMG"))
+-- Screenshots, like Cmd + Shift + 3/4 on macOS (Alt sits where Cmd does).
+-- Saved to ~/Pictures/Screenshots and copied to the clipboard.
+local function screenshot(grimArgs)
+    return "IMG=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && grim " .. grimArgs .. " $IMG && wl-copy < $IMG"
+end
+hl.bind("ALT + SHIFT + 3", hl.dsp.exec_cmd(screenshot("")))                 -- every screen
+hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(screenshot("-g \"$(slurp)\""))) -- drag a region
 
