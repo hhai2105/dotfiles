@@ -79,7 +79,9 @@ Inside a submap, don't call `hl.bind` directly — it would skip the reset and l
 
 **CONTROL + ALT** (program.lua): `w` browser, `d` obsidian, `m` discord, `g` steam, `p` Bitwarden, `s` stremio.
 
-**ALT**: `space` rofi drun; `ALT + SHIFT + 3` full screenshot, `ALT + SHIFT + 4` region screenshot (macOS-style).
+**ALT**: `space` rofi drun; `ALT + SHIFT + 3` full screenshot, `ALT + SHIFT + 4` region screenshot (macOS-style), both via `scripts/screenshot.sh full|region`.
+
+**Single-instance scripts:** a script that must not run twice (like `scripts/screenshot.sh`) takes an `flock -n` on fd 9 under `$XDG_RUNTIME_DIR` and exits if the lock is taken. Close the fd (`9>&-`) for anything that outlives the script, such as `wl-copy`, which stays running to serve the clipboard. Otherwise that process keeps holding the lock and every later run is silently skipped.
 
 **Submaps**:
 - `search` (SUPER+o): `o` rofi search, `m` quickmark

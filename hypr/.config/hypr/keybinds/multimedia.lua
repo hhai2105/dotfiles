@@ -18,10 +18,9 @@ hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 -- Screenshots, like Cmd + Shift + 3/4 on macOS (Alt sits where Cmd does).
--- Saved to ~/Pictures/Screenshots and copied to the clipboard.
-local function screenshot(grimArgs)
-    return "IMG=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && grim " .. grimArgs .. " $IMG && wl-copy --type image/png < $IMG"
-end
-hl.bind("ALT + SHIFT + 3", hl.dsp.exec_cmd(screenshot("")))                 -- every screen
-hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(screenshot("-g \"$(slurp)\""))) -- drag a region
+-- Saved to ~/Pictures/Screenshots and copied to the clipboard; the script
+-- ignores a press while another screenshot is still running.
+local screenshot = "~/.config/hypr/scripts/screenshot.sh"
+hl.bind("ALT + SHIFT + 3", hl.dsp.exec_cmd(screenshot .. " full"))   -- every screen
+hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(screenshot .. " region")) -- drag a region
 
