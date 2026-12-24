@@ -32,5 +32,5 @@ require("layout")
 require("input")
 require("monitor")
 require("rule")
-require("./keybinds/*")
+require("./keybinds/*.lua")
 

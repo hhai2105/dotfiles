@@ -14,7 +14,6 @@ local fileManager = "thunar"
 local menu = "rofi -show drun"
 
 hl.bind(superMod .. " + return", hl.dsp.exec_cmd(terminal))
-hl.bind(superMod .. " + " .. shiftMod .. " + q", hl.dsp.window.close())
 hl.bind(superMod .. " + " .. shiftMod .. " + r", function()
     hl.dispatch(hl.dsp.exec_cmd("~/.config/hypr/scripts/set-random-wallpaper.sh"))
     hl.dispatch(hl.dsp.exec_cmd("killall waybar && waybar"))

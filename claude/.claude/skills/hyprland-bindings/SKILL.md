@@ -12,7 +12,7 @@ This skill covers adding and managing keybindings in the user's Hyprland configu
 
 ```
 hypr/.config/hypr/                 (stowed from ~/dotfiles/hypr/.config/hypr)
-├── hyprland.lua                   # Main config; ends with require("./keybinds/*")
+├── hyprland.lua                   # Main config; ends with require("./keybinds/*.lua")
 └── keybinds/
     ├── helper.lua                 # createSubmap() helper — require it in submap files
     ├── window.lua                 # Window close/float/fullscreen, focus, workspaces, mouse
@@ -24,7 +24,9 @@ hypr/.config/hypr/                 (stowed from ~/dotfiles/hypr/.config/hypr)
     └── monitor.lua.example        # Template for monitor.lua
 ```
 
-Every file in `keybinds/` is loaded automatically by the glob require — a new file needs no extra wiring.
+Every `.lua` file in `keybinds/` is loaded automatically by the glob require, so a new file needs no extra wiring. Keep the glob as `*.lua`: a bare `*` also loads `monitor.lua.example` and the temporary files editors write while saving, which registers binds twice (e.g. a screenshot firing twice).
+
+To check the live state, point `hyprctl` at the running instance (this shell's `HYPRLAND_INSTANCE_SIGNATURE` can be stale). The newest directory in `/run/user/1000/hypr/` is the current one. Then `hyprctl binds -j` lists binds in load order; look for the same `(submap, modmask, key)` appearing twice.
 
 ## Binding Syntax
 
